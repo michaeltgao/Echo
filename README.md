@@ -65,7 +65,7 @@ Sentiment is *derived* from the action mix per cohort, then used to compute pred
 
 **Backend.** FastAPI · Uvicorn · Pydantic 2 · Anthropic SDK · httpx · python-dotenv.
 
-**AI.** Anthropic Claude Sonnet 4.5 (hot-path: policy parser, persona enricher, ~100 action-selection calls per simulation). Claude Opus 4.5 (quality-critical: theme clustering, recommendation rewrite).
+**AI.** Anthropic Claude Sonnet 5.6 (hot-path: policy parser, persona enricher, ~100 action-selection calls per simulation). Claude Opus 5.6 (quality-critical: theme clustering, recommendation rewrite).
 
 **Hosting.** Vercel (frontend) · Railway (backend) · GitHub (source + CI trigger). Nixpacks build pipeline.
 

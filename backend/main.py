@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from sim import cache
+from sim import cache, fallbacks
 from sim.simulator import load_northwind, simulate
 from sim.simulator_stream import simulate_stream
 
@@ -73,7 +73,8 @@ async def post_simulate(req: SimulateRequest) -> dict[str, Any]:
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Simulation failed: {e}") from e
 
-    cache.put(req.policy_text, result)
+    if fallbacks.is_saveable(result):
+        cache.put(req.policy_text, result)
     result["_cache_hit"] = False
     return result
 
@@ -110,7 +111,7 @@ async def post_simulate_stream(req: SimulateRequest) -> StreamingResponse:
             if event["type"] == "result":
                 result_to_cache = event["result"]
             yield _sse_frame(event)
-        if result_to_cache is not None:
+        if result_to_cache is not None and fallbacks.is_saveable(result_to_cache):
             cache.put(req.policy_text, result_to_cache)
 
     return StreamingResponse(
@@ -178,8 +179,12 @@ async def warm_cache() -> dict[str, Any]:
     results = {}
     for name, text in policies.items():
         result = await simulate(text, policy_version="v1" if "v1" in name else "v2")
-        cache.put(text, result)
+        saved = fallbacks.is_saveable(result)
+        if saved:  # never replace a saved demo with a mostly canned one
+            cache.put(text, result)
         results[name] = {
+            "saved": saved,
+            "fallback_details": result["fallback_details"],
             "computation_ms": result["computation_ms"],
             "enps_delta": result["predicted"]["enps"] - result["baseline"]["enps"],
         }

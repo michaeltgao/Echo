@@ -28,6 +28,7 @@ from .activity_scheduler import schedule_activity
 from .llm import gather_with_concurrency
 from .persona_enricher import enrich_personas
 from .policy_parser import parse_policy
+from . import fallbacks
 from .recommendation import generate_recommendation
 from .sentiment_aggregator import (
     aggregate_sentiment,
@@ -182,6 +183,7 @@ async def simulate(
     theme_actions = _actions_with_agent_context(actions, agents_by_id)
     themes = await cluster_themes(theme_actions)
     recommendation = await generate_recommendation(parsed, themes)
+    fallback_details = fallbacks.summarize(raw_actions, themes, recommendation)
 
     # ---- 9. cohort metrics ----
     cohort_metrics = _compute_cohort_metrics(agents, snapshots, actions, themes)
@@ -212,7 +214,8 @@ async def simulate(
         "summary": summary,
         "computed_at": datetime.now(timezone.utc).isoformat(),
         "computation_ms": int((time.time() - t0) * 1000),
-        "fallback_used": any(r.get("_fallback") for r in raw_actions if isinstance(r, dict)),
+        "fallback_used": fallbacks.used(fallback_details),
+        "fallback_details": fallback_details,
     }
 
 

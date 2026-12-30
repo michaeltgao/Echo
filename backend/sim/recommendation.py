@@ -56,14 +56,14 @@ async def generate_recommendation(
                 parsed_policy=json.dumps(parsed_policy, indent=2),
                 themes=json.dumps(_compact_themes(themes), indent=2),
             ),
-            max_tokens=1800,
-            temperature=0.35,
+            max_tokens=8000,
+            effort="medium",
             retries=1,
             model=MODEL_QUALITY,
         )
         return _validate_recommendation(raw, parsed_policy, themes)
     except Exception:
-        return _fallback_recommendation(parsed_policy, themes)
+        return {**_fallback_recommendation(parsed_policy, themes), "_fallback": True}
 
 
 def _compact_themes(themes: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -96,7 +96,8 @@ def _validate_recommendation(
     title = str(raw.get("title", "")).strip()[:90] or fallback["title"]
     rationale = str(raw.get("rationale", "")).strip()[:700] or fallback["rationale"]
     rewrite = str(raw.get("suggested_rewrite", "")).strip()
-    if len(rewrite) < 80:
+    used_template = len(rewrite) < 80
+    if used_template:
         rewrite = fallback["suggested_rewrite"]
     rewrite = rewrite[:2500]
 
@@ -131,6 +132,7 @@ def _validate_recommendation(
         "rationale": rationale,
         "suggested_rewrite": rewrite,
         "projected_impact": impact,
+        **({"_fallback": True} if used_template else {}),
     }
 
 

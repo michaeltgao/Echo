@@ -10,7 +10,8 @@ Targets:
   Spread:           v1 - v2 should be at least -10 (visible in demo)
 
 Run from backend/:
-  python -m tests.verify_v1_v2
+  python -m tests.verify_v1_v2           # use saved results if present
+  python -m tests.verify_v1_v2 --fresh   # re-run both and replace the saved results
 
 Caches both results on success so subsequent demos are instant.
 """
@@ -24,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from sim import cache  # noqa: E402
+from sim import cache, fallbacks  # noqa: E402
 from sim.simulator import simulate  # noqa: E402
 
 RTO_V1 = """Effective June 1, 2026, all employees based in our San Francisco and New York offices are required to work from the office Tuesday, Wednesday, and Thursday each week. This policy applies to all departments and levels.
@@ -51,7 +52,7 @@ We'll run a pulse survey 30 and 90 days after rollout and adjust based on what w
 
 async def run(name: str, text: str, version: str) -> dict:
     print(f"\n{'='*72}\nRunning {name}...\n{'='*72}")
-    cached = cache.get(text)
+    cached = None if "--fresh" in sys.argv else cache.get(text)
     if cached is not None:
         print(f"  [cache hit — instant]")
         cached["policy_version"] = version
@@ -62,7 +63,12 @@ async def run(name: str, text: str, version: str) -> dict:
     elapsed = time.time() - t0
     print(f"  [computed in {elapsed:.0f}s]")
 
-    cache.put(text, result)
+    print(f"  Canned text: {result['fallback_details']}")
+    if fallbacks.is_saveable(result):
+        cache.put(text, result)
+        print("  [saved]")
+    else:
+        print("  [NOT SAVED: too much canned text. Check the error log, then re-run]")
     return result
 
 
@@ -135,7 +141,7 @@ async def main() -> None:
     print(f"    {'✓ demo will land' if spread_ok else '✗ DEMO BREAKS — v2 is not differentiating enough'}")
 
     total = time.time() - overall_t0
-    print(f"\n  Total time: {total:.0f}s. Both policies cached.")
+    print(f"\n  Total time: {total:.0f}s.")
 
     if all([v1_ok, v2_ok, spread_ok]):
         print("\n  🎯 SHIP IT.")

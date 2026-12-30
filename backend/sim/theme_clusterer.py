@@ -93,8 +93,8 @@ async def cluster_themes(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         raw = await call_json(
             SYSTEM,
             USER_TEMPLATE.format(messages=_format_messages(content_actions)),
-            max_tokens=1800,
-            temperature=0.25,
+            max_tokens=8000,
+            effort="medium",
             retries=1,
             model=MODEL_QUALITY,
         )
@@ -233,6 +233,7 @@ def _fallback_themes(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "departments_affected": sorted({
                 q.get("department", "") for q in quotes if q.get("department")
             }),
+            "_fallback": True,
         })
     return themes
 

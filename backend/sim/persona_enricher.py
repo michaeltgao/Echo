@@ -92,7 +92,7 @@ async def _enrich_batch(
         roster=_format_roster(agents_batch),
         n=len(agents_batch),
     )
-    return await call_json(SYSTEM, user, max_tokens=4000, temperature=0.8)
+    return await call_json(SYSTEM, user, max_tokens=16000, effort="low")
 
 
 async def enrich_personas(

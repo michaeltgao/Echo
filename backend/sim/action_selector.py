@@ -183,7 +183,7 @@ async def select_action(
         prior_summary=_format_prior(prior_actions or []),
     )
     try:
-        raw = await call_json(SYSTEM, user, max_tokens=400, temperature=0.85)
+        raw = await call_json(SYSTEM, user, max_tokens=3000, effort="low")
         return _validate_action(raw, agent)
     except Exception:
         # Heuristic fallback — never let a single bad call break the simulation

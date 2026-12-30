@@ -67,7 +67,7 @@ async def parse_policy(policy_text: str) -> dict[str, Any]:
         dimensions=sorted(VALID_DIMENSIONS),
         policy_text=policy_text.strip(),
     )
-    raw = await call_json(SYSTEM, user, max_tokens=600, temperature=0.3)
+    raw = await call_json(SYSTEM, user, max_tokens=4000, effort="low")
     return _validate(raw)
 
 

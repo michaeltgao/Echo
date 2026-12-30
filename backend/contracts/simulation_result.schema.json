@@ -287,7 +287,17 @@
     "computation_ms": {"type": "integer"},
     "fallback_used": {
       "type": "boolean",
-      "description": "True if heuristic fallback was used for any agent due to LLM failure. Surfaces in low-confidence label."
+      "description": "True if template text replaced model output anywhere (actions, themes or recommendation). Surfaces in low-confidence label."
+    },
+    "fallback_details": {
+      "type": "object",
+      "description": "Which parts are templates instead of model output",
+      "properties": {
+        "actions": {"type": "integer"},
+        "actions_total": {"type": "integer"},
+        "themes": {"type": "boolean"},
+        "recommendation": {"type": "boolean"}
+      }
     }
   }
 }

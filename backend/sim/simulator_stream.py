@@ -38,6 +38,7 @@ from .simulator import (
     _hash_policy,
     load_northwind,
 )
+from . import fallbacks
 from .recommendation import generate_recommendation
 from .theme_clusterer import cluster_themes
 
@@ -96,6 +97,7 @@ async def simulate_stream(
         intra_day_counter: dict[int, int] = {}
         total = sum(len(schedule[d]) for d in schedule)
         completed = 0
+        raw_actions: list[Any] = []  # for fallback tracking
 
         # Process days in 5-day chunks. Within a chunk, all calls fire
         # concurrently and stream as they complete. Between chunks,
@@ -130,6 +132,7 @@ async def simulate_stream(
             for fut in asyncio.as_completed(chunk_coros):
                 i, result = await fut
                 completed += 1
+                raw_actions.append(result)
                 day, aid = chunk_tasks[i]
 
                 if isinstance(result, Exception):
@@ -187,6 +190,7 @@ async def simulate_stream(
         theme_actions = _actions_with_agent_context(actions, agents_by_id)
         themes = await cluster_themes(theme_actions)
         recommendation = await generate_recommendation(parsed, themes)
+        fallback_details = fallbacks.summarize(raw_actions, themes, recommendation)
         cohort_metrics = _compute_cohort_metrics(agents, snapshots, actions, themes)
 
         delta = metrics["predicted"]["enps"] - metrics["baseline"]["enps"]
@@ -214,7 +218,8 @@ async def simulate_stream(
             "summary": summary,
             "computed_at": datetime.now(timezone.utc).isoformat(),
             "computation_ms": elapsed_ms(),
-            "fallback_used": False,
+            "fallback_used": fallbacks.used(fallback_details),
+            "fallback_details": fallback_details,
         }
 
         yield {"type": "result", "result": result_obj}
